@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>房贷提前还款计算器</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #eff6ff;
+      --accent: #10b981;
+      --accent-light: #ecfdf5;
+      --danger: #ef4444;
+      --danger-light: #fef2f2;
+      --warn: #f59e0b;
+      --warn-light: #fffbeb;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0,0,0,.07);
+      /* 安全区域 */
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html { height: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+      overscroll-behavior: none;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1e40af 0%, #2563eb 60%, #3b82f6 100%);
+      color: #fff;
+      padding: calc(var(--safe-top) + 24px) 20px 24px;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    header h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: .5px; }
+    header p  { margin-top: 4px; opacity: .85; font-size: .82rem; }
+
+    /* ── Layout ── */
+    .container { max-width: 960px; margin: 0 auto; padding: 16px 12px calc(var(--safe-bottom) + 40px); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 660px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+    .card-title {
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title .icon {
+      width: 26px; height: 26px;
+      background: var(--primary-light);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-size: .82rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-wrap input {
+      width: 100%;
+      padding: 11px 44px 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      color: var(--text);
+      background: #fff;
+      transition: border .2s, box-shadow .2s;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .input-wrap input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+    }
+    .input-wrap .unit {
+      position: absolute; right: 12px;
+      font-size: .82rem; color: var(--text-muted); pointer-events: none;
+    }
+
+    /* radio tabs */
+    .radio-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .radio-group label {
+      flex: 1; min-width: 90px;
+      padding: 9px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      font-size: .82rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: all .18s;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+      line-height: 1.3;
+    }
+    .radio-group input[type="radio"] { display: none; }
+    .radio-group label.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    /* ── Slider ── */
+    .slider-row { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+    input[type="range"] {
+      flex: 1;
+      height: 5px;
+      -webkit-appearance: none;
+      background: var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,.2);
+    }
+    .slider-val {
+      min-width: 48px; text-align: right;
+      font-size: .85rem; font-weight: 600; color: var(--primary);
+    }
+
+    /* ── Button ── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 14px 28px;
+      border: none; border-radius: 10px;
+      font-size: 1rem; font-weight: 600; cursor: pointer;
+      transition: all .18s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-primary {
+      background: var(--primary); color: #fff;
+      width: 100%; margin-top: 8px;
+    }
+    .btn-primary:active { background: var(--primary-dark); transform: scale(.98); }
+
+    /* ── Results ── */
+    #results { display: none; margin-top: 14px; }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 500px) {
+      .summary-row { grid-template-columns: repeat(4, 1fr); }
+    }
+    .summary-box {
+      border-radius: 10px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+    .summary-box .label { font-size: .72rem; font-weight: 500; opacity: .8; }
+    .summary-box .value { font-size: 1.2rem; font-weight: 700; margin-top: 3px; }
+    .summary-box .sub   { font-size: .68rem; margin-top: 2px; opacity: .7; }
+
+    .box-blue   { background: var(--primary-light); color: var(--primary); }
+    .box-green  { background: var(--accent-light);  color: #059669; }
+    .box-red    { background: var(--danger-light);  color: var(--danger); }
+    .box-amber  { background: var(--warn-light);    color: #d97706; }
+
+    /* compare section */
+    .compare-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 480px) { .compare-wrap { grid-template-columns: 1fr; } }
+
+    .compare-card {
+      border-radius: 10px; padding: 14px;
+      border: 1.5px solid var(--border);
+    }
+    .compare-card h3 { font-size: .82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 10px; }
+    .compare-card .item { display: flex; justify-content: space-between; margin-bottom: 7px; font-size: .82rem; }
+    .compare-card .item .k { color: var(--text-muted); }
+    .compare-card .item .v { font-weight: 600; }
+
+    /* savings banner */
+    .savings-banner {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 14px;
+    }
+    .savings-banner .big { font-size: 1.3rem; font-weight: 800; }
+    .savings-banner .desc { font-size: .8rem; opacity: .9; margin-top: 2px; }
+
+    /* schedule table */
+    .table-wrap { overflow-x: auto; margin-top: 4px; max-height: 380px; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+    thead th {
+      position: sticky; top: 0; z-index: 1;
+      background: var(--primary); color: #fff;
+      padding: 9px 10px; text-align: right; font-weight: 600;
+      white-space: nowrap;
+    }
+    thead th:first-child { text-align: center; }
+    tbody tr:nth-child(even) { background: var(--bg); }
+    tbody td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    tbody td:first-child { text-align: center; color: var(--text-muted); }
+    .row-prepay { background: #fff3cd !important; }
+    .row-prepay td { font-weight: 600; }
+
+    /* tag */
+    .tag {
+      display: inline-block; padding: 1px 6px; border-radius: 20px; font-size: .68rem; font-weight: 600;
+    }
+    .tag-blue  { background: var(--primary-light); color: var(--primary); }
+    .tag-green { background: var(--accent-light);  color: #059669; }
+
+    /* hint */
+    .hint { font-size: .76rem; color: var(--text-muted); margin-top: 5px; line-height: 1.5; }
+
+    /* prepay list */
+    .prepay-list { margin-top: 8px; }
+    .prepay-item {
+      display: flex; gap: 8px; align-items: center; margin-bottom: 8px;
+    }
+    .prepay-item input {
+      flex: 1; padding: 10px 12px; border: 1.5px solid var(--border);
+      border-radius: 8px; font-size: .95rem; outline: none; -webkit-appearance: none;
+    }
+    .prepay-item input:focus { border-color: var(--primary); }
+    .prepay-item .rm { background: none; border: none; cursor: pointer; color: var(--danger); font-size: 1.2rem; padding: 6px; }
+    .add-prepay-btn {
+      font-size: .83rem; color: var(--primary); background: var(--primary-light);
+      border: 1px dashed var(--primary); border-radius: 8px;
+      padding: 9px 14px; cursor: pointer; width: 100%; margin-top: 4px;
+    }
+
+    .section-sep { height: 1px; background: var(--border); margin: 14px 0; }
+    footer { text-align: center; font-size: .75rem; color: var(--text-muted); padding: 16px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🏠 房贷提前还款计算器</h1>
+  <p>等额还款 · 提前还款 · 多次还款 · 2025 LPR</p>
+</header>
+
+<div class="container">
+  <div class="grid-2">
+    <!-- 贷款基本信息 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📋</span>贷款基本信息</div>
+
+      <div class="form-group">
+        <label>贷款总金额</label>
+        <div class="input-wrap">
+          <input type="number" id="loanAmount" value="1000000" min="10000" step="10000" inputmode="numeric" />
+          <span class="unit">元</span>
+        </div>
+        <div class="slider-row">
+          <input type="range" id="loanAmountSlider" min="100000" max="10000000" step="50000" value="1000000" />
+          <span class="slider-val" id="loanAmountVal">100万</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>贷款期限</label>
+        <div class="input-wrap">
+          <input type="number" id="loanYears" value="30" min="1" max="30" inputmode="numeric" />
+          <span class="unit">年</span>
+        </div>
+        <div class="slider-row">
+          <input type="range" id="loanYearsSlider" min="1" max="30" step="1" value="30" />
+          <span class="slider-val" id="loanYearsVal">30年</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>年利率（手动输入或选择参考利率）</label>
+        <div class="input-wrap">
+          <input type="number" id="annualRate" value="3.45" min="0.01" max="20" step="0.01" inputmode="decimal" />
+          <span class="unit">%</span>
+        </div>
+        <div class="radio-group" id="ratePresets" style="margin-top:8px">
+          <label id="rate-lpr1"><input type="radio" name="ratePreset" value="3.10" /><span>LPR-15bp<br/><small>3.10%</small></span></label>
+          <label id="rate-lpr2"><input type="radio" name="ratePreset" value="3.45" /><span>LPR<br/><small>3.45%</small></span></label>
+          <label id="rate-lpr3"><input type="radio" name="ratePreset" value="3.75" /><span>LPR+30bp<br/><small>3.75%</small></span></label>
+          <label id="rate-lpr4"><input type="radio" name="ratePreset" value="4.20" /><span>商业<br/><small>4.20%</small></span></label>
+        </div>
+        <p class="hint">参考：2025年5年期LPR为3.60%，可自由输入合同利率。</p>
+      </div>
+
+      <div class="form-group">
+        <label>还款方式</label>
+        <div class="radio-group" id="repayType">
+          <label class="active" id="rt-equal"><input type="radio" name="repay" value="equal" checked /><span>等额月供</span></label>
+          <label id="rt-principal"><input type="radio" name="repay" value="principal" /><span>等额还本</span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 提前还款设置 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">⚡</span>提前还款设置</div>
+
+      <div class="form-group">
+        <label>已还月数（提前还款发生时）</label>
+        <div class="input-wrap">
+          <input type="number" id="paidMonths" value="12" min="1" inputmode="numeric" />
+          <span class="unit">月</span>
+        </div>
+        <p class="hint">例如：还了1年后提前还款，填 12</p>
+      </div>
+
+      <div class="form-group">
+        <label>提前还款金额（可多笔）</label>
+        <div id="prepayList" class="prepay-list">
+          <div class="prepay-item" data-idx="0">
+            <input type="number" class="prepay-amount" placeholder="金额（元）" value="200000" min="0" step="10000" inputmode="numeric" />
+            <button class="rm" onclick="removePrepay(this)">✕</button>
+          </div>
+        </div>
+        <button class="add-prepay-btn" onclick="addPrepay()">＋ 添加另一笔提前还款</button>
+        <p class="hint">多笔同时在已还月数后执行。</p>
+      </div>
+
+      <div class="section-sep"></div>
+
+      <div class="form-group">
+        <label>提前还款后处理方式</label>
+        <div class="radio-group" id="prepayMode">
+          <label class="active" id="pm-reduce-term"><input type="radio" name="prepayMode" value="reduceTerm" checked /><span>缩短期限<br/><small>月供不变</small></span></label>
+          <label id="pm-reduce-payment"><input type="radio" name="prepayMode" value="reducePayment" /><span>减少月供<br/><small>期限不变</small></span></label>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="calculate()">🔢 立即计算</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="card" style="margin-top:0">
+      <div class="card-title"><span class="icon">📊</span>计算结果汇总</div>
+      <div class="summary-row" id="summaryRow"></div>
+      <div class="savings-banner">
+        <div style="font-size:1.8rem">💰</div>
+        <div>
+          <div class="big" id="savingsAmt">—</div>
+          <div class="desc" id="savingsDesc">—</div>
+        </div>
+      </div>
+      <div class="compare-wrap">
+        <div class="compare-card">
+          <h3>🔵 原始方案</h3>
+          <div id="origCompare"></div>
+        </div>
+        <div class="compare-card">
+          <h3>🟢 提前还款方案</h3>
+          <div id="newCompare"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="card-title" style="justify-content:space-between">
+        <span style="display:flex;align-items:center;gap:8px"><span class="icon">📅</span>还款计划</span>
+        <span id="tableLegend" style="font-size:.75rem"></span>
+      </div>
+      <p class="hint" style="margin-bottom:10px">黄色行=提前还款当月</p>
+      <div class="table-wrap">
+        <table id="scheduleTable">
+          <thead>
+            <tr>
+              <th>期次</th><th>月供</th><th>还本金</th><th>还利息</th>
+              <th>提前还款</th><th>剩余本金</th><th>累计已还</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>数据仅供参考，以银行合同为准。</footer>
+
+<script src="https://unpkg.com/@capacitor/core@6/dist/capacitor.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (n, d=2) => n.toLocaleString('zh-CN', {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtW = n => {
+  if (Math.abs(n)>=1e8) return (n/1e8).toFixed(2)+'亿';
+  if (Math.abs(n)>=1e4) return (n/1e4).toFixed(2)+'万';
+  return n.toFixed(0)+'元';
+};
+
+function syncSlider(inputId, sliderId, valId, formatter) {
+  const inp=$(inputId), sld=$(sliderId), val=$(valId);
+  const update = v => { val.textContent = formatter(+v); };
+  inp.addEventListener('input', ()=>{ sld.value=inp.value; update(inp.value); });
+  sld.addEventListener('input', ()=>{ inp.value=sld.value; update(sld.value); });
+  update(inp.value);
+}
+syncSlider('loanAmount','loanAmountSlider','loanAmountVal', v=>{
+  if(v>=1e8) return (v/1e8).toFixed(1)+'亿';
+  return (v/1e4).toFixed(0)+'万';
+});
+syncSlider('loanYears','loanYearsSlider','loanYearsVal', v=>v+'年');
+
+function initRadioGroup(groupId) {
+  $(groupId).addEventListener('change', e=>{
+    $(groupId).querySelectorAll('label').forEach(l=>l.classList.remove('active'));
+    const lbl = e.target.closest('label');
+    if(lbl) lbl.classList.add('active');
+  });
+}
+initRadioGroup('repayType');
+initRadioGroup('prepayMode');
+
+$('ratePresets').addEventListener('change', e=>{
+  if(e.target.value) $('annualRate').value = e.target.value;
+  $('ratePresets').querySelectorAll('label').forEach(l=>l.classList.remove('active'));
+  e.target.closest('label').classList.add('active');
+});
+
+let prepayIdx=1;
+function addPrepay(){
+  const list=$('prepayList');
+  const div=document.createElement('div');
+  div.className='prepay-item'; div.dataset.idx=prepayIdx++;
+  div.innerHTML=`<input type="number" class="prepay-amount" placeholder="金额（元）" min="0" step="10000" value="0" inputmode="numeric"/>
+    <button class="rm" onclick="removePrepay(this)">✕</button>`;
+  list.appendChild(div);
+}
+function removePrepay(btn){
+  if(document.querySelectorAll('.prepay-item').length<=1){alert('至少保留一笔');return;}
+  btn.parentElement.remove();
+}
+
+function calcEqualPayment(p,r,n){
+  if(r===0) return p/n;
+  return p*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
+}
+function getRepayType(){ return document.querySelector('input[name="repay"]:checked').value; }
+function getPrepayMode(){ return document.querySelector('input[name="prepayMode"]:checked').value; }
+
+function calculate(){
+  const loanAmount=+$('loanAmount').value, loanYears=+$('loanYears').value;
+  const annualRate=+$('annualRate').value, paidMonths=+$('paidMonths').value;
+  const repayType=getRepayType(), prepayMode=getPrepayMode();
+  if(!loanAmount||!loanYears||!annualRate){alert('请完整填写贷款信息');return;}
+  const prepayAmounts=[...document.querySelectorAll('.prepay-amount')].map(i=>+i.value||0);
+  const totalPrepay=prepayAmounts.reduce((a,b)=>a+b,0);
+  if(paidMonths<1||paidMonths>=loanYears*12){alert('已还月数超出贷款期限');return;}
+  if(totalPrepay<=0){alert('请输入提前还款金额');return;}
+  const r=annualRate/100/12, N=loanYears*12;
+  const origRows=buildSchedule(loanAmount,r,N,repayType,[],0,'none');
+  const newRows=buildSchedule(loanAmount,r,N,repayType,prepayAmounts,paidMonths,prepayMode);
+  const origTotal=origRows.reduce((s,r)=>s+r.payment,0);
+  const origInterest=origRows.reduce((s,r)=>s+r.interest,0);
+  const newTotal=newRows.reduce((s,r)=>s+r.payment,0)+totalPrepay;
+  const newInterest=newRows.reduce((s,r)=>s+r.interest,0);
+  const newMonths=newRows.length;
+  const savedInterest=origInterest-newInterest;
+  const savedMonths=N-newMonths;
+  const firstNewPayment=newRows.find(r=>r.month>paidMonths);
+  const newMonthly=firstNewPayment?firstNewPayment.payment:0;
+  const origMonthly=origRows[0].payment;
+  renderSummary({origMonthly,newMonthly,origInterest,newInterest,savedInterest,savedMonths,newMonths,prepayMode,N,totalPrepay});
+  renderCompare({origTotal,origInterest,origMonthly,newTotal,newInterest,newMonthly,newMonths,N,totalPrepay,savedInterest});
+  renderTable(newRows,paidMonths,origMonthly);
+  $('results').style.display='block';
+  $('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function buildSchedule(principal,r,N,repayType,prepayAmounts,prepayAtMonth,prepayMode){
+  let rows=[],remaining=principal,currentN=N,currentPayment=0,monthOffset=0;
+  if(repayType==='equal') currentPayment=calcEqualPayment(principal,r,N);
+  for(let m=1;m<=N&&remaining>0.01;m++){
+    let intPart,prinPart,payment;
+    if(repayType==='equal'){
+      intPart=remaining*r;
+      prinPart=Math.min(currentPayment-intPart,remaining);
+      payment=intPart+prinPart;
+    } else {
+      intPart=remaining*r;
+      prinPart=principal/N;
+      if(prepayAmounts.length>0&&m>prepayAtMonth) prinPart=remaining/(currentN-(m-prepayAtMonth-1));
+      prinPart=Math.min(prinPart,remaining);
+      payment=prinPart+intPart;
+    }
+    rows.push({month:m,payment,principal:prinPart,interest:intPart,prepay:0,remaining:remaining-prinPart,cumPaid:0});
+    remaining-=prinPart;
+    if(prepayAmounts.length>0&&m===prepayAtMonth){
+      const prepayTotal=prepayAmounts.reduce((a,b)=>a+b,0);
+      const actualPrepay=Math.min(prepayTotal,remaining);
+      rows[rows.length-1].prepay=actualPrepay;
+      rows[rows.length-1].remaining=remaining-actualPrepay;
+      remaining-=actualPrepay;
+      if(remaining<=0.01){remaining=0;break;}
+      const leftMonths=N-m;
+      if(prepayMode==='reduceTerm'){
+        if(repayType==='equal'){
+          const pmt=currentPayment;
+          if(pmt<=remaining*r){currentN=leftMonths;}
+          else{const newN=Math.ceil(Math.log(pmt/(pmt-r*remaining))/Math.log(1+r));currentN=Math.min(newN,leftMonths);N=m+currentN;}
+        } else {
+          const origMonthPrin=rows[0].principal;
+          currentN=Math.ceil(remaining/origMonthPrin);N=m+currentN;
+        }
+      } else if(prepayMode==='reducePayment'){
+        currentN=leftMonths;
+        if(repayType==='equal') currentPayment=calcEqualPayment(remaining,r,currentN);
+        N=m+currentN;
+      }
+      monthOffset=m;
+    }
+  }
+  let cum=0;
+  for(const row of rows){cum+=row.payment+row.prepay;row.cumPaid=cum;}
+  return rows;
+}
+
+function renderSummary({origMonthly,newMonthly,origInterest,newInterest,savedInterest,savedMonths,newMonths,prepayMode,N,totalPrepay}){
+  $('summaryRow').innerHTML=`
+    <div class="summary-box box-blue"><div class="label">原始月供</div><div class="value">${fmt(origMonthly)}</div><div class="sub">元/月</div></div>
+    <div class="summary-box box-green"><div class="label">${prepayMode==='reducePayment'?'新月供':'还款后月供'}</div><div class="value">${fmt(newMonthly)}</div><div class="sub">元/月${prepayMode==='reduceTerm'?' (不变)':' ↓'}</div></div>
+    <div class="summary-box box-amber"><div class="label">节省利息</div><div class="value">${fmtW(savedInterest)}</div><div class="sub">利息节省</div></div>
+    <div class="summary-box box-red"><div class="label">缩短期限</div><div class="value">${savedMonths>0?savedMonths+'月':'—'}</div><div class="sub">${newMonths}期/原${N}期</div></div>`;
+  $('savingsAmt').textContent='节省利息 '+fmtW(savedInterest);
+  $('savingsDesc').textContent=`提前还款${fmtW(totalPrepay)}，`+(savedMonths>0?`缩短${savedMonths}个月，`:'')+`少付利息${fmtW(savedInterest)}`;
+}
+
+function cmpItem(k,v){return `<div class="item"><span class="k">${k}</span><span class="v">${v}</span></div>`;}
+function renderCompare({origTotal,origInterest,origMonthly,newTotal,newInterest,newMonthly,newMonths,N,totalPrepay,savedInterest}){
+  $('origCompare').innerHTML=cmpItem('月供',fmt(origMonthly)+' 元')+cmpItem('总期数',N+' 期')+cmpItem('还款总额',fmtW(origTotal))+cmpItem('总利息',fmtW(origInterest));
+  $('newCompare').innerHTML=cmpItem('提前还款额',fmtW(totalPrepay))+cmpItem('新月供',fmt(newMonthly)+' 元')+cmpItem('实际期数',newMonths+' 期')+cmpItem('还款总额',fmtW(newTotal))+cmpItem('总利息',fmtW(newInterest))+cmpItem('<strong style="color:#059669">节省利息</strong>','<strong style="color:#059669">'+fmtW(savedInterest)+'</strong>');
+}
+
+function renderTable(rows,prepayAtMonth){
+  const tbody=$('scheduleTbody');
+  tbody.innerHTML='';
+  rows.forEach(row=>{
+    const tr=document.createElement('tr');
+    if(row.month===prepayAtMonth) tr.className='row-prepay';
+    const isNew=row.month>prepayAtMonth;
+    const tag=isNew?'<span class="tag tag-green">新月供</span>':'<span class="tag tag-blue">原月供</span>';
+    tr.innerHTML=`<td>${row.month}</td><td>${fmt(row.payment)} ${tag}</td><td>${fmt(row.principal)}</td><td>${fmt(row.interest)}</td><td>${row.prepay>0?'<strong style="color:#d97706">'+fmt(row.prepay)+'</strong>':'—'}</td><td>${fmt(row.remaining)}</td><td>${fmt(row.cumPaid)}</td>`;
+    tbody.appendChild(tr);
+  });
+  $('tableLegend').innerHTML=`共${rows.length}期`;
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('rate-lpr2').classList.add('active');
+  calculate();
+});
+</script>
+</body>
+</html>

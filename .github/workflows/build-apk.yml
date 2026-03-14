@@ -1,0 +1,100 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:   # 允许在 GitHub 页面手动触发
+
+jobs:
+  build:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── 1. 拉取代码 ──────────────────────────────────
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ── 2. 设置 Node.js ──────────────────────────────
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # ── 3. 设置 JDK 17 ───────────────────────────────
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      # ── 4. 设置 Android SDK ──────────────────────────
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      # ── 5. 安装 npm 依赖 ─────────────────────────────
+      - name: Install dependencies
+        run: npm ci
+
+      # ── 6. 初始化 Capacitor（如果 android/ 不存在）──
+      - name: Add Android platform
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          else
+            echo "Android platform already exists, skipping."
+          fi
+
+      # ── 7. 同步 Web 资源 ─────────────────────────────
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      # ── 8. 赋予 gradlew 执行权限 ─────────────────────
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      # ── 9. 编译 Debug APK ────────────────────────────
+      - name: Build Debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug --no-daemon
+
+      # ── 10. 重命名 APK ───────────────────────────────
+      - name: Rename APK
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk \
+             "房贷计算器-debug.apk"
+
+      # ── 11. 上传 APK 为 Artifact ─────────────────────
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 房贷计算器-APK
+          path: 房贷计算器-debug.apk
+          retention-days: 30
+
+      # ── 12. 如果是 tag 推送，自动创建 Release ────────
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: 房贷计算器-debug.apk
+          name: "房贷计算器 ${{ github.ref_name }}"
+          body: |
+            ## 房贷提前还款计算器
+            
+            ### 功能说明
+            - 支持等额月供 / 等额还本两种还款方式
+            - 支持手动输入年利率，内置 2025 LPR 参考值
+            - 支持多笔提前还款叠加计算
+            - 提前还款后：缩短期限 或 减少月供两种模式
+            - 完整逐月还款计划表
+            
+            ### 安装方式
+            下载 `房贷计算器-debug.apk`，传输到 Android 手机安装。
+            > 需要开启「允许安装未知来源应用」
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

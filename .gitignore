@@ -1,0 +1,24 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Capacitor Android 编译产物（CI 负责生成，不需要提交）
+android/
+ios/
+
+# 编译输出
+*.apk
+*.aab
+dist/
+build/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# 环境文件
+.env
+.env.local
